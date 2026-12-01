@@ -138,6 +138,7 @@ try {
       await input('#api-key','test-key');await evaluate(`document.querySelector('#api-key').form.requestSubmit()`);
       await waitFor(`!!document.querySelector('.admin-view-nav')`);
       assert.ok((await evaluate(`document.querySelector('.admin-range').textContent`)).includes(chinese?'最近 8 小时':'Last 8 hours'));
+      assert.equal(await evaluate(`document.querySelector('.admin-range option[value="14d"]').textContent`), chinese ? '最近 14 天' : 'Last 14 days');
       await evaluate(`(()=>{const e=document.querySelector('.admin-range select');e.value='8h';e.dispatchEvent(new Event('change',{bubbles:true}))})()`);
       await waitFor(`window.__mock.log.some(r=>r.path.endsWith('/timeline')&&r.query.includes('granularity=hour'))`);
       const params=new URLSearchParams(await evaluate(`window.__mock.log.filter(r=>r.path.endsWith('/timeline')).at(-1).query`));
@@ -196,7 +197,7 @@ try {
     await viewport(1440);await navigate('/admin');await waitFor(`!!document.querySelector('#api-key')`);
     await evaluate(`window.__mock.slow='';Date.now=()=>Date.parse('2026-10-19T09:15:00Z')`);
     await input('#api-key','test-key');await evaluate(`document.querySelector('#api-key').form.requestSubmit()`);await waitFor(`!!document.querySelector('.admin-traffic-chart')`);
-    assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('.admin-range option')).map(e=>e.textContent)`),['Last 1 hour','Last 8 hours','Last 24 hours','Last 7 days','Last 30 days']);
+    assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('.admin-range option')).map(e=>e.textContent)`),['Last 1 hour','Last 8 hours','Last 24 hours','Last 7 days','Last 14 days','Last 30 days']);
     assert.equal(await evaluate(`document.querySelector('.admin-toolbar-status [role="status"]').textContent`),'Updated 1:15 AM PST');
     await evaluate(`document.querySelector('.admin-traffic-chart').focus()`);await key('Home');
     assert.ok((await evaluate(`document.querySelector('.admin-chart-readout').textContent`)).includes('Oct 12, 4:00 PM PST'));
@@ -213,7 +214,17 @@ try {
     await view('Audience');assert.ok((await evaluate(`document.querySelector('.admin-visits-table tbody tr').textContent`)).includes('Oct 19, 1:15 AM'));
     await click('.admin-visit-link');await waitFor(`!!document.querySelector('.admin-journey-timeline')`);assert.ok((await evaluate(`document.querySelector('.admin-visit-dialog').textContent`)).includes('Started (PST)'));assert.ok((await evaluate(`document.querySelector('.admin-journey-timeline time').textContent`)).includes('1:15 AM'));assert.ok((await evaluate(`document.querySelector('.admin-detail-actions').textContent`)).includes('1:15 AM'));await key('Escape');
     for(const name of ['Overview','Content','Audience','Journeys']){await view(name);assert.equal(await evaluate(`document.querySelector('.admin-page').innerText.includes('UTC')`),false);}
-    assert.deepEqual(errors,[]);console.log(JSON.stringify({passed:true,checks:'One-hour filter and 15-minute API buckets; fixed PST labels, charts, histories and CSV exports from a Tokyo browser; dark/light responsive layouts',artifacts},null,2));
+    await evaluate(`window.__mock.log=[];const select=document.querySelector('.admin-range select');select.value='14d';select.dispatchEvent(new Event('change',{bubbles:true}))`);
+    for (const name of ['Overview', 'Content', 'Audience', 'Journeys']) await view(name);
+    const fortnightRequests = await evaluate(`window.__mock.log.filter(record => record.path.startsWith('/api/dashboard/'))`);
+    const expectedStart = '2026-10-05T09:15:00.000Z';
+    for (const endpoint of ['overview', 'timeline', 'referrers', 'interactions', 'pages', 'geo', 'devices', 'visitors', 'flow']) {
+      assert.ok(fortnightRequests.some(record => record.path === '/api/dashboard/' + endpoint && new URLSearchParams(record.query).get('since') === expectedStart), `No 14-day request for ${endpoint}`);
+    }
+    const fortnightTimeline = new URLSearchParams(fortnightRequests.find(record => record.path.endsWith('/timeline')).query);
+    assert.equal(fortnightTimeline.get('days'), '14');
+    assert.equal(fortnightTimeline.get('granularity'), 'day');
+    assert.deepEqual(errors,[]);console.log(JSON.stringify({passed:true,checks:'Fourteen-day range across all views; one-hour filter and 15-minute API buckets; fixed PST labels, charts, histories and CSV exports from a Tokyo browser; dark/light responsive layouts',artifacts},null,2));
   } else {
   await viewport(1440);await navigate('/admin');await waitFor(`!!document.querySelector('#api-key')`);await theme(true);
   await screenshot('login-dark');

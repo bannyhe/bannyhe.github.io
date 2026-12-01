@@ -6,6 +6,7 @@ export const TIME_RANGES = [
   { value: "8h", label: "Last 8 hours", ms: 8 * 3600000, days: 1, granularity: "hour" },
   { value: "24h", label: "Last 24 hours", ms: 86400000, days: 1, granularity: "hour" },
   { value: "7d", label: "Last 7 days", ms: 7 * 86400000, days: 7, granularity: "day" },
+  { value: "14d", label: "Last 14 days", ms: 14 * 86400000, days: 14, granularity: "day" },
   { value: "30d", label: "Last 30 days", ms: 30 * 86400000, days: 30, granularity: "day" },
 ] as const;
 export type TimeRange = typeof TIME_RANGES[number]["value"];

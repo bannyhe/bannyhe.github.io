@@ -34,7 +34,7 @@ test('CSV preserves quoted multiline values and neutralizes spreadsheet formulas
 });
 
 test('one-hour range replaces 90 days and requests quarter-hour intervals', () => {
-  assert.deepEqual(TIME_RANGES.map(range => range.value), ['1h', '8h', '24h', '7d', '30d']);
+  assert.deepEqual(TIME_RANGES.map(range => range.value), ['1h', '8h', '24h', '7d', '14d', '30d']);
   assert.equal(TIME_RANGES[0].granularity, '15min');
   assert.equal(rangeStart('1h', Date.parse('2026-10-19T00:15:01Z')), '2026-10-18T23:15:00.000Z');
   assert.equal(TIME_RANGES.find(range => range.value === '8h').granularity, 'hour');
